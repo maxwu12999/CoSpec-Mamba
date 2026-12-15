@@ -17,7 +17,7 @@ def build_model(wavelengths, class_means, class_variances, *, variant="D",
 
     Pass measured wavelengths when available, or explicitly defined increasing
     relative band coordinates. Statistics must be fitted to training data only.
-    D is the main operator model; B is the mask-aware linear encoding control.
+    D and B are the operator and linear controls in the masked-band archive.
     ``reference`` runs on CPU for checks; formal experiments use ``cuda``.
     """
     wave = np.asarray(wavelengths, dtype=np.float32)

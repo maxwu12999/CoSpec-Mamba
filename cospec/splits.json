@@ -1,0 +1,153 @@
+{
+  "scenes": {
+    "HanChuan": {
+      "shape": [
+        1217,
+        303,
+        274
+      ],
+      "raw": "06e1581de352d0f9c5e45fcb5640bd07fcfed8649c4851b8db62aa8e366bd772"
+    },
+    "HongHu": {
+      "shape": [
+        940,
+        475,
+        270
+      ],
+      "raw": "48e92972cfbbc0ff8d29cef5b8724d771c3bc9c689c400441281e61e42823a27"
+    },
+    "Houston": {
+      "shape": [
+        349,
+        1905,
+        144
+      ],
+      "raw": "abff14f7e16a8a9e9ba0812f4b11f3ff68ef0352f29f84fe3b7297dda523cf81"
+    },
+    "IndianPines": {
+      "shape": [
+        145,
+        145,
+        200
+      ],
+      "raw": "9a5fd6deb077cf223c43a59fb9fb5dd0d8f7ca8b3ac28e48f5aa98fa30d4af0a"
+    },
+    "LongKou": {
+      "shape": [
+        550,
+        400,
+        270
+      ],
+      "raw": "97282730e07a18e29611593f5c26bdb6349f185e9175456bc63095d15600ea3b"
+    },
+    "PaviaU": {
+      "shape": [
+        610,
+        340,
+        103
+      ],
+      "raw": "8eb2a2b1430ba463df169d4e2a1b2aeddfb114d5b50ca2beb1849ede1feeb324"
+    },
+    "Salinas": {
+      "shape": [
+        512,
+        217,
+        204
+      ],
+      "raw": "22c9eb4b34fa0c211bb1da084db7b94e72238da5a4ea146b9f44d901e4b53b55",
+      "pilot_blocks": [
+        8,
+        10,
+        17,
+        19,
+        23,
+        26,
+        27,
+        30,
+        36,
+        43,
+        48,
+        62,
+        66,
+        67
+      ]
+    }
+  },
+  "splits": {
+    "HanChuan": {
+      "train": "1fdcf60bc1ced8b5ad5e6481d9d0454d7a077699d4c154605eb941c30c6c7fe8",
+      "test": "6ada24a3a9c75c313b1bd716183edc165847e2ef7459d5c2acd6370de90c23ca",
+      "wave": "68833df86aaa58265d3a445cda1086cc8c3c8d775c2c81c99594b86477363110"
+    },
+    "HanChuan_B": {
+      "train": "cc39240b528241e5c2bd1b3ff01ae0818ce07ecf78d1f0dcba5ebb2259ebae66",
+      "test": "287998bcb4a0d949148b79100ee25dbe5f8294ea58654e321d2fd0687852d061",
+      "wave": "68833df86aaa58265d3a445cda1086cc8c3c8d775c2c81c99594b86477363110"
+    },
+    "HanChuan_R": {
+      "train": "27340e9767fe3c84bc3cd005a5a75693fb97d15c7445a96a2ea05bb8a78f7e08",
+      "test": "2868bca7ae3dbcfeba017415f03d824fe110a1a7adf8bdd31515be44c32916b9",
+      "wave": "68833df86aaa58265d3a445cda1086cc8c3c8d775c2c81c99594b86477363110"
+    },
+    "HongHu": {
+      "train": "b440f73d7b87e18103d84d33c846220190f62fd16d451e9a095b372027a3d694",
+      "test": "3c2d99ba8f4011d0001639033b22dfe3c2f537959ae7600e11e718d86b340698",
+      "wave": "628ade3cb222b597b350471fb2c0b0bf1896a470e8d747d4ce580feab6deceae"
+    },
+    "HongHu_R": {
+      "train": "b88d3e5137b9adf88acb2aa6431035078e91e94a02dabe82e5d62b9dd3c80966",
+      "test": "a267d22b2ee9e04dfc8fc475661b308c3bd819bce905882051773e2ffc205b4d",
+      "wave": "628ade3cb222b597b350471fb2c0b0bf1896a470e8d747d4ce580feab6deceae"
+    },
+    "Houston": {
+      "train": "ae1696ad0fb6d6c8e481c99ec7d590a179d1ad4e54d4c2b135141d13338dd82b",
+      "test": "427e6b2e63a24b50320f7906a43f03501d551c5b1d866d6c18280dce52a7f268",
+      "wave": "55a4ef2b20ccb97571aaed5f6a033b801f3cd02500c1f724791d2fc116e49ccd"
+    },
+    "Houston_R": {
+      "train": "e347ee8e0d34e192894d7b97acf7fdd40cf8a6cfce4301eeaad6a7a78adf75d1",
+      "test": "5cda1d592eeabaeb203adee158ae68790325c54b7d363384e4103965ad33c106",
+      "wave": "55a4ef2b20ccb97571aaed5f6a033b801f3cd02500c1f724791d2fc116e49ccd"
+    },
+    "IndianPines_R": {
+      "train": "b66ffb896c353f29ff40f8a0057511a6e721c8a005426775732aa9521fdde9bb",
+      "test": "4ad1f8fe0d5562f95bf826ac0b100323f7669ff251d73eed58d6fb109b995bfa",
+      "wave": "044b21b01117ba003946d026f82257530f99b62443fb61d080d602d9799e3fab"
+    },
+    "LongKou": {
+      "train": "1e7e2bb028f84968af2207a93535fe59f246babc7afe9af5bb3eb7ffac879dd8",
+      "test": "b9df97b1a41e73c8d69b0ef266fb3e2ad455f8d369b95352d2f1f6816b534726",
+      "wave": "628ade3cb222b597b350471fb2c0b0bf1896a470e8d747d4ce580feab6deceae"
+    },
+    "LongKou_B": {
+      "train": "5417c255bb7d84114dc17dcad053768e320cdfc5e4248b19f2885fecb9d2989a",
+      "test": "035f0aeda9c9b3356b1bab733f852a609a2f34103e0978e581253d9a845fa948",
+      "wave": "628ade3cb222b597b350471fb2c0b0bf1896a470e8d747d4ce580feab6deceae"
+    },
+    "LongKou_R": {
+      "train": "df13536d218fec0e5ab14f60a677458a755896427a2b23983e42793163b1c4a1",
+      "test": "ab7b81428b443a63459737d3f86a8e2d13f1265b5c3c84591b35de0976f6508b",
+      "wave": "628ade3cb222b597b350471fb2c0b0bf1896a470e8d747d4ce580feab6deceae"
+    },
+    "PaviaU": {
+      "train": "5bae00edc808f7e81bdb9b32f2a19ed13f5708b51eed38e0dcd258a433dd5cda",
+      "test": "24272af6aee6b1409b2dabc943a30a41f8ebee5e470d1574bbd565ee3d9c5aa7",
+      "wave": "b3895433b2385234a0f0cab89b3fc7530f36df51a9cddfb22eb71e9b92ef27d0"
+    },
+    "PaviaU_R": {
+      "train": "9464a944784bfcbd7624ace7bef4b800f1b0e8d46ffa26c635397e69f756524a",
+      "test": "4ed3da9cff78b012da6cd39b8d941f445cf1d41c22b99d500ba60a4df00fcfbd",
+      "wave": "b3895433b2385234a0f0cab89b3fc7530f36df51a9cddfb22eb71e9b92ef27d0"
+    },
+    "Salinas": {
+      "train": "b854438f64268cf3ed15e1e4d68fdefa46d384572fac9b9035b3064b17a9eef7",
+      "test": "644571a39a34c523a8f0f1e214a9bcfa277e514d53eddbb30eb93dd1f3c81cd8",
+      "wave": "a71e4d178e9927d12f2e5774b6bf1c111687a292be8829411b760f0154bd8d02"
+    },
+    "Salinas_R": {
+      "train": "54d7a98411bdaf5f8dfef3c357c27092f1221f9ab932ddd480b301cd084a271c",
+      "test": "da4146ac1463df15134d8cd1dffccdffd39d7b7e6f2af57ebec17289f1590096",
+      "wave": "a71e4d178e9927d12f2e5774b6bf1c111687a292be8829411b760f0154bd8d02"
+    }
+  }
+}

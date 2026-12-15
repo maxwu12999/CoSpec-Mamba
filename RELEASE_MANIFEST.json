@@ -3,16 +3,23 @@
   "files": {
     ".gitignore": "4ac284eb1dd514137c885f5d4079438bb5575ebdf28227d6d296a7ef5b1dd285",
     "LICENSE": "bf90cd72bb55dd8dd50f440771ee17a4cbced4e85eca3ac775eab53ec16b6ae5",
-    "README.md": "1d1dbfa3f4388dbea52b10161507e6da5aed22f229a691b56ca74648744b3bd0",
+    "README.md": "af834aa8b0877670aa34b775d49d9c73c5886bc89b5fb0028e4d6a8f1860c767",
     "THIRD_PARTY.md": "46757f4ad460e69629a859a57eb01f9300769e4559f634bafce17410d34ddfd5",
-    "cospec/__init__.py": "1688a7a5f543705909b5eb6b185a2f818ada8f74b35a06d3ced3a5ce64995ff0",
-    "cospec/model.py": "b5194ffda19b5ce88e54e2d619ea2219d1f0fccc48aef32cf90b8856872c8885",
+    "cospec/__init__.py": "d568d8371655d4b9a1798d87250526719dc421d5a197989e88c959ae58022d36",
+    "cospec/fullband.py": "2d504da0ef2e66f7cb4ed4f9cc45b220da83d263c9894f25800e7e142542ac77",
+    "cospec/model.py": "b48b8e00cae169b0202a43afc791d8680d4670dc5cd89c85d5ca1cc6c570fe1f",
+    "cospec/report.py": "009e7907a4f84b02ab978f06d2f4df662d9e76e765814170ecfc7c950b069e71",
+    "cospec/splits.json": "c3d1f00e0f215c562c69e04bdb633450875638cff409e2a28742bb7a9dab5c3e",
+    "cospec/splits.py": "47408e894fae66d8356baaa26e6b8c2613095850b717d7d9de5031b706be94ed",
+    "cospec/train.py": "295764d8e48ba0fb121536eb6dd4be64ba9f585bee704c5c7fadbef3d0bd33bb",
     "data/reference/ARTIFACTS.json": "33e4ca0b783a34fe7dcc22865009989588f29e5c222f22a78e41d96cf6245ed3",
     "data/reference/PROVENANCE.json": "50f48f46dcd665f0c4b333df07270ad38e09428c82383dd3c0b4920ee71f1d7d",
     "data/reference/README.md": "7d429504c3eb785a0c8e527ce3b7b9dc076f7a3be40a5601a1797ecfd6ea91a6",
     "data/reference/paper_reference_artifacts.zip": "dcabc40cf65396b6c61e77ba501391c8215593cd70da352f48560f9d14f71d0c",
     "docs/DATA.md": "d716dea74dc539db29358479ce596376873692d787ccd3cccd91c9f0d739ae41",
+    "docs/FULLBAND.md": "ec38be47c9ef08a101d0466a7df511f3fcbeb90ee6b762c7d1b6b62da64b344e",
     "docs/INTERNAL_ABLATION.md": "1261e358fac7a3f40c7b6c1f8cade366d3bb57f23d850c9ceb24b6aebe230cc1",
+    "docs/LEGACY.md": "120c1a7f090498d1951864bd46283aa85bdb02040dec4ebc92986a87254a826d",
     "docs/REPRODUCIBILITY.md": "adcd686d7ff1bbed148ca07458c83aaa1813668f9963b23d051ee602c044ba94",
     "docs/RESULTS.md": "d841b383fff1e5d2dbe81565dd4bc102797080eae8e70b85494a961185092d11",
     "requirements.txt": "fa7f00410ff6fa70219cf07def91a86af3944f583f73c2ce2ca155d8923d9582",
@@ -206,6 +213,7 @@
     "src/cospec_window_lr001_v1/window_protocol.py": "a2ec89e661351b720c7fae5b7d60265641d6cf2bb6ad23cc848f60ec4ec69929",
     "src/cospec_window_lr001_v1/window_results.py": "c5cd780c9450a92a010474b422b4b9b5921c046405222f94768f90afdb32bee9",
     "src/cospec_window_lr001_v1/worker.py": "98ffa9ab70682083b69234ff8e1084731893a4ac689a40d13101e55b45b9f00b",
+    "tests/test_fullband.py": "547c98d6c9d7c255c503913ee27ef73add5364e581d86049213567eb9ffb8708",
     "tests/test_public_api.py": "af9683b02dd62533e75b68db809ec57bac756fe616b58bd23478ece6a4fccacd",
     "tests/test_reference_artifacts.py": "1168bb3c1dbcf39d99ebce8798dd429a49f87fbc01c84511e5de8e08dfcf7670",
     "tools/fetch_upstreams.py": "b793a6d1c4958df43d5e55c8929d16262ebe9aee34caa46e092b73c186fb825d",
@@ -215,5 +223,5 @@
     "tools/upstream_sources.json": "b915dc42d1b9cc6f8bb075d49a12ffb5d0c8167652a60d58f2925e559c49e615",
     "tools/verify_release.py": "010546c9df8beda5c847e8a27dfc208248e8497645a6becf0ba834b6df9ba936"
   },
-  "last_update": "2026-10-25: publish verified main/window/scan results and rebuild ten manuscript tables"
+  "last_update": "2026-12-15: add full-band CoSpec-Mamba with a globally shared gate, paired controls, buffered splits and evaluation"
 }
