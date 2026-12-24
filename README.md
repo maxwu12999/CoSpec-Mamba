@@ -100,14 +100,29 @@ splits across six scenes. It separates the original random runs using the
 CUDA extension from the parallel-scan reruns and shows how to test alternative
 fusion rules at a fixed adaptive checkpoint.
 
+## Full-band experiment records
+
+[Browse the 423 per-run scores](results/fullband_v1/all_by_seed.csv) or
+[download the experiment archive](results/fullband_v1/fullband_records.zip).
+It includes test-center predictions for 244 runs, confusion matrices for
+370 runs in total and 366 training histories. The [data guide](results/fullband_v1/README.md)
+explains coverage and the difference between the original random comparison
+and the parallel-scan rerun.
+
+To verify the archive and recompute the three adaptive summaries on CPU, run
+
+```bash
+python results/fullband_v1/verify.py
+```
+
 ## Earlier experiments and license
 
 The [masked-band archive](docs/LEGACY.md) documents the original
 `cospec.build_model` API, frozen experiment queues, external model restoration
-and historical tables under `results/`. Those tables belong to the earlier
-masked-band study. The full-band entry point is `cospec.build_fullband`.
+and historical masked-band tables. The full-band entry point is
+`cospec.build_fullband`.
 
 Original code is released under the [MIT License](LICENSE). See
 [third-party acknowledgments](THIRD_PARTY.md) for dependencies and source
-attribution. Obtain raw scenes from their providers. Trained weights and
-individual experimental predictions are excluded from this code release.
+attribution. Obtain raw scenes from their providers. Trained weights are
+excluded from this release.
