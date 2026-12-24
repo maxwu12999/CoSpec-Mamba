@@ -1,22 +1,32 @@
-# CoSpec-Mamba: Dual-scale neighborhood fusion with a globally shared gate for hyperspectral image classification
+# CoSpec-Mamba: Spectral encoding and dual-scale neighborhood fusion for hyperspectral image classification
 
-CoSpec-Mamba predicts the class of the center pixel in a full-band 15 × 15
-hyperspectral patch. A spectral operator encodes each pixel using 64 triangular
-basis functions. Two depthwise convolutions sample a dense 3 × 3 neighborhood
-and nine points across a 7 × 7 neighborhood. A single learned scalar mixes the
-two responses before four directional Mamba scans.
+CoSpec-Mamba classifies the center pixel of a full-band 15 × 15 patch.
+The default model (`adaptive`) learns how to combine two neighborhood
+scales **at each position** before the first Mamba scan.
 
-Each scene and seed has its own trained model. Within a model, the same gate
-is shared across all patches, spatial positions and feature channels. With
-$N$ and $W$ denoting the two activated responses, the residual update is
+1. **Spectral encoding.** Fit each pixel spectrum with 64 triangular basis
+   functions. Apply a bounded, learned correction to the coefficients and
+   map them to a 64-channel feature grid.
+2. **Dual-scale fusion.** Two depthwise convolutions sample nine points each.
+   One covers a dense 3 × 3 neighborhood. The other uses dilation 3 to span
+   a 7 × 7 neighborhood. A selector computes one pair of weights per position.
+3. **Scanning and classification.** Four directional snake scans process the
+   fused grid. The classifier combines the center token with a learned
+   weighted sum of all 225 tokens.
+
+For the near and wide responses $N$ and $W$, the selector takes the channel
+mean and maximum of each response and applies a 3 × 3 convolution to the four
+resulting maps. A softmax over the two scores at each position $p$ gives
+weights shared across the 64 channels at that position.
 
 $$
-Y = X + P\bigl(\alpha N + (1-\alpha)W\bigr), \qquad \alpha = \sigma(g).
+(\alpha_p, \beta_p) = \mathrm{softmax}(S_p), \qquad
+Y_p = X_p + P(\alpha_p N_p + \beta_p W_p).
 $$
 
-The gate starts at 0.5. The zero-initialized projection $P$ makes the initial
-residual zero, so all five configurations start with the same classifier output
-for a given seed in evaluation mode.
+The 1 × 1 projection $P$ starts at zero. With the same seed and input,
+all five configurations therefore give identical initial logits in evaluation
+mode, even when the weights vary across positions.
 
 ## Quick start
 
@@ -46,18 +56,25 @@ model = build_fullband(wave, num_classes=3, seed=1).eval()
 with torch.inference_mode():
     outputs = model(torch.randn(2, 32, 15, 15))
 print(outputs["logits"].shape)  # torch.Size([2, 3])
-print(model.operator.adapter.logit.sigmoid().item())  # 0.5 at initialization
+print(model.arm)  # adaptive
 ```
 
-## Model comparisons
+## Main model and ablations
+
+`build_fullband`, `cospec.train` and `cospec.report` all default to
+`adaptive`. The four other configurations are ablations.
 
 | Argument for `--arm` | Neighborhood rule | Additional parameters over K1 |
 | --- | --- | ---: |
-| `shared` (default) | One learned scalar per trained model | 5,377 |
+| `adaptive` (default) | Learn a near/wide weight pair at every position | 5,450 |
 | `K1` | Spectral encoder, scan backbone and one prototype per class, without the neighborhood residual | 0 |
 | `equal` | Fixed weights of 0.5 on both branches | 5,376 |
+| `shared` | One learned scalar per trained model | 5,377 |
 | `window` | Spatially average selector logits, then apply softmax once per patch | 5,450 |
-| `adaptive` | Apply softmax separately at every position | 5,450 |
+
+**Earlier checkpoints.** For a run trained with the previous global gate,
+pass `arm="shared"` to the builder or `--arm shared` to training, checkpoint
+evaluation and reporting. Keep the original split, seed and backend.
 
 ## Train and evaluate
 
@@ -67,20 +84,21 @@ for aggregating predictions. The split checks only need the files in this reposi
 
 ```bash
 python -m cospec.train --cube /path/to/salinas.mat --split Salinas \
-  --arm shared --seed 1 --out outputs/Salinas/shared/seed_1
+  --arm adaptive --seed 1 --out outputs/example/Salinas/adaptive/seed_1
 ```
 
 This command trains for 100 epochs and evaluates the final checkpoint. It
 creates a new directory containing `final.pt`, `result.json` and
-`test_pixels.npz`. The JSON includes the learned near weight, OA, AA, macro-F1,
-class counts and confusion matrix. The prediction file preserves each test
-center and its reference and predicted classes.
+`test_pixels.npz`. The JSON records the configuration, OA, AA, macro-F1,
+class counts and confusion matrix. Only `shared` has a single learned
+`alpha_near`. The prediction file preserves each test center and its
+reference and predicted classes.
 
-Seven random within-scene splits and eight buffered spatial splits across six
-scenes are available. Their results are summarized separately. The spatial
-protocol keeps training and test centers at least 15 pixels apart in Chebyshev
-distance. The [protocol guide](docs/FULLBAND.md) also shows how to compare
-gate replacements at a fixed adaptive checkpoint.
+The example uses the buffered Salinas split. The [protocol guide](docs/FULLBAND.md)
+covers seven random splits across seven scenes and eight buffered spatial
+splits across six scenes. It separates the original random runs using the
+CUDA extension from the parallel-scan reruns and shows how to test alternative
+fusion rules at a fixed adaptive checkpoint.
 
 ## Earlier experiments and license
 

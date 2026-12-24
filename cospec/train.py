@@ -7,7 +7,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .fullband import ARMS, BACKENDS, build_fullband, prototype_loss
+from .fullband import ARMS, BACKENDS, DEFAULT_ARM, build_fullband, prototype_loss
 from .splits import SPLITS, CATALOG, load_cube, load_split, normalize
 
 
@@ -187,12 +187,13 @@ def run(args):
     print("  ".join(f"{key} {results[key]:.3f}%" for key in ("OA", "AA", "Macro_F1")))
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cube", type=Path, required=True)
     parser.add_argument("--split", choices=SPLITS, required=True)
     parser.add_argument("--out", type=Path, required=True, help="a new run directory")
-    parser.add_argument("--arm", choices=ARMS, default="shared")
+    parser.add_argument("--arm", choices=ARMS, default=DEFAULT_ARM,
+                        help="neighborhood fusion rule (default: %(default)s)")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--backend", choices=BACKENDS, default="tensor")
@@ -200,7 +201,7 @@ def main():
     parser.add_argument("--checkpoint", type=Path, help="evaluate a saved final.pt without training")
     parser.add_argument("--interventions", action="store_true",
                         help="evaluate six gate replacements at one adaptive checkpoint")
-    run(parser.parse_args())
+    run(parser.parse_args(argv))
 
 
 if __name__ == "__main__":

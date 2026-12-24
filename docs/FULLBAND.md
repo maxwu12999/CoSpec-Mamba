@@ -1,7 +1,10 @@
 # Full-band training and evaluation
 
 Run commands from the [repository root](../README.md). Each training invocation
-runs one model on one split with one training seed.
+runs one model on one split with one training seed. Both protocols use
+`adaptive` as the main model. It assigns a pair of branch weights to each
+position before scanning. Use `K1`, `equal`, `shared` or `window` for the
+[ablations](../README.md#main-model-and-ablations).
 
 ## Input cubes and split names
 
@@ -79,9 +82,26 @@ control rotations (`seed + 11`), shuffling (`seed + 22`), prototypes
 (`seed + 8241`) and neighborhood parameters (`seed + 11143`). The model
 builder seeds PyTorch, so construct the selected arm just before training it.
 
+## Scan implementation by experiment
+
+The `--arm` option selects the fusion rule. The `--backend` option selects
+the scan implementation. The original random experiment and its rerun use
+the same adaptive model and different scan implementations.
+
+| Experiment | Protocol | Backend | Configurations | Jobs per configuration |
+| --- | --- | --- | --- | ---: |
+| Original random comparison | `random` | `cuda` (mamba-ssm 2.2.4) | `adaptive`, `K1` | 21 |
+| Random rerun | `random` | `tensor` | `adaptive`, `shared` | 21 |
+| Buffered spatial comparison | `spatial` | `tensor` | `adaptive`, `K1`, `equal`, `shared`, `window` | 24 |
+
+Use the two `tensor` runs for comparisons on test centers common to both
+protocols. A random run with the default backend follows the rerun protocol.
+
 The default `tensor` backend uses an FP32 parallel prefix scan. The
 `reference` backend runs the recurrence sequentially. The optional `cuda`
-backend requires CUDA and a compatible installed `mamba_ssm` extension.
+backend requires a CUDA device and a compatible `mamba_ssm` extension
+installed separately. Selecting `--device cuda` alone runs the default
+PyTorch scan on the GPU.
 The portable trainer omits machine-specific job scheduling and CUDA graph
 capture. Reduction order, hardware and software versions can change training
 trajectories. Use the same environment and backend within paired comparisons.
@@ -90,14 +110,17 @@ trajectories. Use the same environment and backend within paired comparisons.
 
 For a complete run, place the requested scene cubes under a local directory.
 The example assumes files named `Salinas.npy`, `HanChuan.npy`, and so on.
-It runs 24 spatial jobs sequentially. Set `protocol=random` for the 21 random
-jobs. Set `arm` to any configuration listed in the project overview.
+The example runs 24 spatial jobs sequentially. To run a different experiment,
+set `protocol`, `backend` and `arm` from one row of the table above. On a
+CUDA-capable machine the trainer selects the GPU automatically.
 
 ```bash
 set -e
 images=/path/to/raw_cubes
 protocol=spatial
-arm=shared
+backend=tensor
+arm=adaptive
+root="outputs/${protocol}_${backend}"
 if [ "$protocol" = spatial ]; then
   splits="Salinas HanChuan HanChuan_B HongHu LongKou LongKou_B PaviaU Houston"
 else
@@ -107,31 +130,35 @@ for split in $splits; do
   scene=${split%%_*}
   for seed in 1 2 3; do
     python -m cospec.train --cube "$images/$scene.npy" --split "$split" \
-      --arm "$arm" --seed "$seed" --out "outputs/$split/$arm/seed_$seed"
+      --arm "$arm" --backend "$backend" --seed "$seed" \
+      --out "$root/$split/$arm/seed_$seed"
   done
 done
-python -m cospec.report --root outputs --protocol "$protocol" --arm "$arm"
+python -m cospec.report --root "$root" --protocol "$protocol" --arm "$arm"
 ```
 
 Each job requires a fresh output directory. The report reads the saved
 predictions, checks 1-based row/column coordinates and labels against the
 reconstructed split, and recomputes OA, per-class mean recall (AA) and
-macro-F1 in percent. It rejects missing runs and runs shorter than 100 epochs.
-It averages seeds within splits, then folds within scenes, then scenes within
-each protocol. For `spatial` and `shared`, the report writes
-`outputs/spatial_shared.csv` with the individual scores and
-`outputs/spatial_shared.json` with scene and overall means.
+macro-F1 in percent. It requires all three seeds for every split, exactly
+100 epochs and one scan backend per summary. It averages seeds within splits,
+then folds within scenes, then scenes within each protocol. For the example
+above, the report writes `outputs/spatial_tensor/spatial_adaptive.csv` with
+individual scores and `outputs/spatial_tensor/spatial_adaptive.json` with
+scene and overall means.
+
+For existing runs, pass the directory containing the split folders to
+`--root`. Use `--arm shared` for previous global-gate results and checkpoints.
+The `job` field in `result.json` records the split, arm and seed.
 
 ## Gate interventions
 
-Train an adaptive model and replay its final weights on the same centers.
-Use the same split, arm and seed in both commands.
+Replay the final weights from the [single-run example](../README.md#train-and-evaluate)
+on the same centers. Keep the original split, arm, backend and seed.
 
 ```bash
 python -m cospec.train --cube /path/to/salinas.mat --split Salinas \
-  --arm adaptive --seed 1 --out outputs/Salinas/adaptive/seed_1
-python -m cospec.train --cube /path/to/salinas.mat --split Salinas \
-  --arm adaptive --seed 1 --checkpoint outputs/Salinas/adaptive/seed_1/final.pt \
+  --arm adaptive --seed 1 --checkpoint outputs/example/Salinas/adaptive/seed_1/final.pt \
   --interventions --out outputs/replay/Salinas/seed_1
 ```
 

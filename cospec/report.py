@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .fullband import ARMS
+from .fullband import ARMS, DEFAULT_ARM
 from .splits import SPLITS, load_split
 from .train import metrics
 
@@ -44,6 +44,7 @@ def aggregate(rows, protocol):
 
 def summarize(root, protocol, arm):
     rows = []
+    backends = set()
     for split in selected(protocol):
         _, test, _ = load_split(split)
         for seed in (1, 2, 3):
@@ -51,6 +52,9 @@ def summarize(root, protocol, arm):
             result = json.loads((folder / "result.json").read_text())
             if result["job"] != [split, arm, seed] or result["completed_epochs"] != 100:
                 raise ValueError(f"wrong job or epoch count in {folder}")
+            backends.add(result["backend"])
+            if len(backends) > 1:
+                raise ValueError(f"mixed scan backends in {root}: {sorted(backends)}")
             with np.load(folder / "test_pixels.npz", allow_pickle=False) as pixels:
                 scores = score_pixels(test, pixels)
             if any(abs(scores[key] - result[key]) > 1e-7 for key in SCORES):
@@ -59,12 +63,13 @@ def summarize(root, protocol, arm):
     return rows, aggregate(rows, protocol)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--protocol", choices=["random", "spatial"], required=True)
-    parser.add_argument("--arm", choices=ARMS, default="shared")
-    args = parser.parse_args()
+    parser.add_argument("--arm", choices=ARMS, default=DEFAULT_ARM,
+                        help="neighborhood fusion rule (default: %(default)s)")
+    args = parser.parse_args(argv)
     rows, summary = summarize(args.root, args.protocol, args.arm)
     stem = args.root / f"{args.protocol}_{args.arm}"
     with stem.with_suffix(".csv").open("w", newline="") as f:

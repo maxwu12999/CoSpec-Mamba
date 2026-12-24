@@ -9,7 +9,8 @@ from torch.nn import functional as F
 # cospec.model registers the frozen suite used by both public entry points.
 from omamba.structure_model import StructureMambaV2
 
-ARMS = ("shared", "K1", "equal", "window", "adaptive")
+DEFAULT_ARM = "adaptive"
+ARMS = (DEFAULT_ARM, "K1", "equal", "shared", "window")
 BACKENDS = ("tensor", "reference", "cuda")
 
 
@@ -158,9 +159,11 @@ class CoSpecMamba(StructureMambaV2):
         return {"logits": self.classifier(embedding), "embedding": embedding}
 
 
-def build_fullband(wavelengths, num_classes, *, arm="shared", seed=1, backend="tensor"):
+def build_fullband(wavelengths, num_classes, *, arm=DEFAULT_ARM, seed=1, backend="tensor"):
     """Build the 15x15 full-band model on CPU. Use .to(device) to move it.
 
+    The default adaptive model fuses the two scales at each spatial position.
+    Pass arm="shared" to load a checkpoint trained with the global scalar.
     Use increasing band coordinates and one model per scene. As in paired
     training, construction seeds PyTorch and leaves the same dropout stream
     for all arms built with a given seed.

@@ -1,5 +1,4 @@
 """CPU invariants for full-band inference, paired training and spatial evaluation."""
-import argparse
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -14,9 +13,9 @@ import torch
 
 from cospec import build_fullband
 from cospec.fullband import _prefix
-from cospec.report import aggregate, score_pixels, selected
+from cospec.report import aggregate, main as report_main, score_pixels, selected
 from cospec.splits import SPLITS, load_split, normalize
-from cospec.train import run
+from cospec.train import main as train_main
 
 
 class FullbandTests(unittest.TestCase):
@@ -26,8 +25,35 @@ class FullbandTests(unittest.TestCase):
         cls.wave = np.linspace(400, 890, 24, dtype=np.float32)
         cls.x = torch.randn(2, 24, 15, 15, generator=torch.Generator().manual_seed(7))
 
-    def model(self, arm="shared", **kwargs):
-        return build_fullband(self.wave, 3, arm=arm, seed=2, **kwargs).eval()
+    def model(self, arm=None, **kwargs):
+        if arm is not None:
+            kwargs["arm"] = arm
+        return build_fullband(self.wave, 3, seed=2, **kwargs).eval()
+
+    def test_default_fuses_at_each_position(self):
+        net = self.model()
+        self.assertEqual(net.arm, "adaptive")
+        adapter = net.operator.adapter
+        net(self.x)["logits"].sum().backward()
+        self.assertGreater(adapter.out.weight.grad.abs().max().item(), 0)
+        self.assertEqual(adapter.select.weight.grad.abs().max().item(), 0)
+
+        # A zero projection would hide the difference between fusion rules.
+        net.zero_grad(set_to_none=True)
+        with torch.no_grad():
+            adapter.out.weight.normal_(0, 0.02)
+        maps = []
+        hook = adapter.select.register_forward_hook(
+            lambda module, args, scores: maps.append(scores.detach().softmax(1)))
+        try:
+            net(self.x)["logits"].sum().backward()
+        finally:
+            hook.remove()
+        self.assertEqual(len(maps), 1)
+        self.assertEqual(maps[0].shape, (2, 2, 15, 15))
+        torch.testing.assert_close(maps[0].sum(1), torch.ones(2, 15, 15))
+        self.assertTrue((maps[0][:, 0].flatten(1).std(1) > 0).all())
+        self.assertGreater(adapter.select.weight.grad.abs().max().item(), 0)
 
     @torch.no_grad()
     def test_paired_initialization(self):
@@ -45,7 +71,7 @@ class FullbandTests(unittest.TestCase):
             torch.testing.assert_close(net(self.x)["logits"], ref, atol=0, rtol=0)
 
     def test_global_gate(self):
-        net = self.model()
+        net = self.model("shared")
         adapter = net.operator.adapter
         self.assertEqual(adapter.logit.shape, torch.Size([]))
         self.assertEqual(adapter.logit.sigmoid().item(), 0.5)
@@ -62,7 +88,7 @@ class FullbandTests(unittest.TestCase):
 
     @torch.no_grad()
     def test_window_and_interventions_after_projection_update(self):
-        adaptive, window = self.model("adaptive"), self.model("window")
+        adaptive, window = self.model(), self.model("window")
         adaptive.operator.adapter.out.weight.normal_(0, 0.1)
         window.load_state_dict(adaptive.state_dict())
         expected = window(self.x)["logits"]
@@ -99,7 +125,7 @@ class FullbandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             net(self.x[:, :, :-1])
         with self.assertRaises(ValueError):
-            net(self.x, override=0.5)
+            self.model("shared")(self.x, override=0.5)
         with self.assertRaises(ValueError):
             build_fullband([1, 1], 4)
         with self.assertRaises(ValueError):
@@ -142,22 +168,46 @@ class FullbandTests(unittest.TestCase):
                 patch("cospec.train.load_cube", return_value=raw), \
                 patch("cospec.train.load_split", return_value=(train, test, self.wave)):
             path = Path(tmp)
-            args = argparse.Namespace(split="Salinas", cube=None, arm="adaptive", seed=1,
-                                      epochs=6, backend="tensor", device="cpu", out=path / "run",
-                                      checkpoint=None, interventions=False)
-            run(args)
-            saved = torch.load(args.out / "final.pt", weights_only=True)
+            args = ["--split", "Salinas", "--cube", "fixture.npy", "--device", "cpu"]
+            train_main(args + ["--epochs", "6", "--out", str(path / "run")])
+            checkpoint = path / "run/final.pt"
+            saved = torch.load(checkpoint, weights_only=True)
+            self.assertEqual(saved["identity"]["job"], ["Salinas", "adaptive", 1])
             self.assertEqual(len(saved["history"]), 6)
-            args.checkpoint = args.out / "final.pt"
-            args.out, args.interventions = path / "replay", True
-            run(args)
-            replay = json.loads((args.out / "result.json").read_text())
+            args += ["--checkpoint", str(checkpoint), "--out", str(path / "replay"),
+                     "--interventions"]
+            train_main(args)
+            replay = json.loads((path / "replay/result.json").read_text())
             self.assertEqual(len(replay["interventions"]), 6)
-            with np.load(args.out / "test_pixels.npz") as a, np.load(path / "run/test_pixels.npz") as b:
+            with np.load(path / "replay/test_pixels.npz") as a, np.load(path / "run/test_pixels.npz") as b:
                 self.assertTrue(np.array_equal(a["predicted_class"], b["predicted_class"]))
                 self.assertEqual(score_pixels(test, a)["OA"], replay["OA"])
                 with self.assertRaises(ValueError):
                     score_pixels(train, a)
-            args.seed = 2
             with self.assertRaises(ValueError):
-                run(args)
+                train_main(args + ["--seed", "2"])
+
+    def test_report_defaults_and_scan_consistency(self):
+        test = np.array([[1, 2]])
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()), \
+                patch("cospec.report.selected", return_value=["Salinas_R"]), \
+                patch("cospec.report.load_split", return_value=(None, test, None)):
+            root = Path(tmp)
+            args = ["--root", tmp, "--protocol", "random"]
+            for arm in ("adaptive", "shared"):
+                for seed in (1, 2, 3):
+                    folder = root / "Salinas_R" / arm / f"seed_{seed}"
+                    folder.mkdir(parents=True)
+                    result = dict(job=["Salinas_R", arm, seed], completed_epochs=100,
+                                  backend="tensor", OA=100, AA=100, Macro_F1=100)
+                    (folder / "result.json").write_text(json.dumps(result))
+                    np.savez(folder / "test_pixels.npz", coords_1based=np.argwhere(test > 0) + 1,
+                             true_class=test.ravel(), predicted_class=test.ravel())
+                command = args if arm == "adaptive" else args + ["--arm", arm]
+                report_main(command)
+                report = json.loads((root / f"random_{arm}.json").read_text())
+                self.assertEqual(report["scene_mean"]["OA"], 100)
+                result["backend"] = "cuda"
+                (folder / "result.json").write_text(json.dumps(result))
+                with self.assertRaisesRegex(ValueError, "mixed scan backends"):
+                    report_main(command)
